@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10131d">
+  <title>3D Studio</title>
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div>
+        <div class="eyebrow">3D CREATOR</div>
+        <h1>3D Studio</h1>
+      </div>
+      <span class="status"><i></i> نسخة تجريبية</span>
+    </header>
+
+    <section class="workspace">
+      <div class="viewport-panel">
+        <div class="viewport-head">
+          <span>مساحة العرض</span>
+          <span class="hint">اسحب للتدوير • قرّب بإصبعين</span>
+        </div>
+        <div id="scene" aria-label="عارض شخصية ثلاثية الأبعاد">
+          <div class="loading" id="loading">جاري تجهيز المجسم...</div>
+        </div>
+        <div class="view-actions">
+          <button id="resetView" class="ghost" type="button">إعادة زاوية العرض</button>
+          <button id="randomize" class="primary" type="button">تصميم عشوائي</button>
+        </div>
+      </div>
+
+      <aside class="controls">
+        <div class="panel-title">
+          <div><span class="eyebrow">CUSTOMIZE</span><h2>تخصيص المجسم</h2></div>
+          <span class="badge">01</span>
+        </div>
+
+        <section class="control-group">
+          <h3>الألوان</h3>
+          <label class="field"><span>لون الملابس</span><input id="outfitColor" type="color" value="#5969d8"></label>
+          <label class="field"><span>لون الشعر</span><input id="hairColor" type="color" value="#292633"></label>
+          <label class="field"><span>لون البشرة</span><input id="skinColor" type="color" value="#d6a17d"></label>
+        </section>
+
+        <section class="control-group">
+          <h3>نوع الملابس</h3>
+          <div class="choice-grid">
+            <button class="choice selected" data-outfit="casual" type="button">كاجوال</button>
+            <button class="choice" data-outfit="formal" type="button">رسمي</button>
+            <button class="choice" data-outfit="sport" type="button">رياضي</button>
+          </div>
+        </section>
+
+        <section class="control-group">
+          <h3>العرض</h3>
+          <label class="toggle-row"><span>إظهار الشبكة الأرضية</span><input id="gridToggle" type="checkbox" checked></label>
+          <label class="toggle-row"><span>إضاءة ناعمة</span><input id="lightToggle" type="checkbox" checked></label>
+        </section>
+
+        <div class="notice">هذه نسخة تأسيسية: المجسم الحالي تجريبي، وسنستبدله لاحقاً بشخصية 3D مفصلة مع نظام ملابس حقيقي.</div>
+      </aside>
+    </section>
+    <footer>3D Studio <span>•</span> مشروع تجريبي قابل للتطوير إلى Android APK</footer>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
