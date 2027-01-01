@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const mount = document.querySelector('#scene');
 const loading = document.querySelector('#loading');
@@ -77,6 +78,21 @@ function buildAvatar(){
   capsule(avatar,.009,.045,mouthMat,[0,2.105,.178],[1,1,.4]);
 }
 buildAvatar();
+// Optional high-quality character asset: public/models/avatar.glb
+const gltfLoader = new GLTFLoader();
+gltfLoader.load('./models/avatar.glb', (gltf) => {
+  avatar.clear();
+  const model = gltf.scene;
+  const bounds = new THREE.Box3().setFromObject(model);
+  const size = new THREE.Vector3(); bounds.getSize(size);
+  const maxDim = Math.max(size.x, size.y, size.z) || 1;
+  model.scale.setScalar(2.35 / maxDim);
+  const centered = new THREE.Box3().setFromObject(model);
+  const center = centered.getCenter(new THREE.Vector3());
+  model.position.sub(center); model.position.y += 1.18;
+  model.traverse(node => { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });
+  avatar.add(model); loading?.remove();
+}, undefined, () => { loading?.remove(); });
 
 function resize(){
   const w=mount.clientWidth, h=mount.clientHeight;
@@ -110,3 +126,21 @@ document.querySelector('#randomize').addEventListener('click',()=>{
 });
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
 animate();
+
+const updateButton = document.querySelector('#checkUpdate');
+const updateStatus = document.querySelector('#updateStatus');
+const OWNER = 'muntatermar37-source', REPO = '3d-studio';
+updateButton.addEventListener('click', async () => {
+  updateButton.disabled = true; updateStatus.textContent = 'جاري الاتصال بـ GitHub وفحص آخر إصدار...';
+  try {
+    const response = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/releases/latest`, {headers:{Accept:'application/vnd.github+json'}});
+    if (response.status === 404) throw new Error('لا يوجد Release منشور بعد يحتوي APK.');
+    if (!response.ok) throw new Error(`تعذر الفحص (HTTP ${response.status}).`);
+    const release = await response.json();
+    const apk = (release.assets || []).find(a => a.name.toLowerCase().endsWith('.apk'));
+    if (!apk) throw new Error('آخر إصدار لا يحتوي ملف APK.');
+    updateStatus.textContent = `تم العثور على ${release.tag_name}، جاري فتح التنزيل...`;
+    window.location.href = apk.browser_download_url;
+  } catch (err) { updateStatus.textContent = err.message || 'تعذر الاتصال بـ GitHub.'; }
+  finally { updateButton.disabled = false; }
+});

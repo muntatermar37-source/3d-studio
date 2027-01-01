@@ -36,3 +36,5 @@ input[type=checkbox]{accent-color:#8290ff;width:18px;height:18px}
 footer{text-align:center;color:#78849a;font-size:11px;padding:17px 0 0}footer span{padding:0 5px}
 @media(max-width:760px){.app{padding:15px 12px}.workspace{grid-template-columns:1fr;gap:12px}#scene{height:min(58vh,480px);min-height:320px}.controls{padding:15px}.topbar{margin-bottom:13px}.hint{max-width:150px;text-align:left;line-height:1.5}.view-actions button{font-size:12px;padding:8px 10px}}
 @media(min-width:761px) and (max-width:980px){#scene{height:500px}}
+
+.update-btn{background:#303b68;border:1px solid #6575d8;color:#fff;font-weight:700}.update-status{font-size:11px;color:var(--muted);line-height:1.7;min-height:22px}
