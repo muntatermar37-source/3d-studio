@@ -77,22 +77,38 @@ function buildAvatar(){
   const mouthMat = new THREE.MeshStandardMaterial({color:0x875b59});
   capsule(avatar,.009,.045,mouthMat,[0,2.105,.178],[1,1,.4]);
 }
-buildAvatar();
-// Optional high-quality character asset: public/models/avatar.glb
-const gltfLoader = new GLTFLoader();
-gltfLoader.load('./models/avatar.glb', (gltf) => {
-  avatar.clear();
-  const model = gltf.scene;
-  const bounds = new THREE.Box3().setFromObject(model);
-  const size = new THREE.Vector3(); bounds.getSize(size);
-  const maxDim = Math.max(size.x, size.y, size.z) || 1;
-  model.scale.setScalar(2.35 / maxDim);
-  const centered = new THREE.Box3().setFromObject(model);
-  const center = centered.getCenter(new THREE.Vector3());
-  model.position.sub(center); model.position.y += 1.18;
-  model.traverse(node => { if (node.isMesh) { node.castShadow = true; node.receiveShadow = true; } });
-  avatar.add(model); loading?.remove();
-}, undefined, () => { loading?.remove(); });
+// Load the provided GLB as the primary character. The procedural mannequin remains as fallback.
+const modelLoader = new GLTFLoader();
+modelLoader.load(
+  `${import.meta.env.BASE_URL}models/woman-base-character.glb`,
+  (gltf) => {
+    avatar.clear();
+    const model = gltf.scene;
+    model.traverse((obj) => {
+      if (obj.isMesh) {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+        if (obj.material) {
+          obj.material.side = THREE.DoubleSide;
+          obj.material.needsUpdate = true;
+        }
+      }
+    });
+    avatar.add(model);
+    const box = new THREE.Box3().setFromObject(model);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+    const scale = 2.35 / Math.max(size.y, 0.001);
+    model.scale.setScalar(scale);
+    model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+    controls.target.set(0, 1.22, 0);
+    controls.update();
+  },
+  undefined,
+  (error) => console.error('GLB load failed; showing fallback mannequin.', error)
+);
 
 function resize(){
   const w=mount.clientWidth, h=mount.clientHeight;
@@ -101,14 +117,25 @@ function resize(){
 new ResizeObserver(resize).observe(mount); resize();
 loading?.remove();
 
-document.querySelector('#outfitColor').addEventListener('input', e=>mats.outfit.color.set(e.target.value));
+function applyOutfitColor(value) {
+  mats.outfit.color.set(value);
+  avatar.traverse((obj) => {
+    if (!obj.isMesh || !obj.material) return;
+    const label = `${obj.name || ''} ${obj.parent?.name || ''}`.toLowerCase();
+    if (/cloth|shirt|dress|top|pants|trouser|jacket|outfit|skirt/.test(label)) {
+      const list = Array.isArray(obj.material) ? obj.material : [obj.material];
+      list.forEach((mat) => { if (mat.color) mat.color.set(value); });
+    }
+  });
+}
+document.querySelector('#outfitColor').addEventListener('input', e=>applyOutfitColor(e.target.value));
 document.querySelector('#hairColor').addEventListener('input', e=>mats.hair.color.set(e.target.value));
 document.querySelector('#skinColor').addEventListener('input', e=>mats.skin.color.set(e.target.value));
 document.querySelectorAll('[data-outfit]').forEach(btn=>btn.addEventListener('click',()=>{
   document.querySelectorAll('[data-outfit]').forEach(b=>b.classList.remove('selected'));
   btn.classList.add('selected');
   const presets={casual:'#5969d8',formal:'#34394e',sport:'#278b78'};
-  mats.outfit.color.set(presets[btn.dataset.outfit]);
+  applyOutfitColor(presets[btn.dataset.outfit]);
   document.querySelector('#outfitColor').value=presets[btn.dataset.outfit];
 }));
 document.querySelector('#gridToggle').addEventListener('change',e=>grid.visible=e.target.checked);
@@ -119,28 +146,10 @@ document.querySelector('#resetView').addEventListener('click',()=>{
 document.querySelector('#randomize').addEventListener('click',()=>{
   const colors=['#5969d8','#278b78','#b56c91','#c18b43','#555d70','#8b72c8'];
   const pick=colors[Math.floor(Math.random()*colors.length)];
-  mats.outfit.color.set(pick); document.querySelector('#outfitColor').value=pick;
+  applyOutfitColor(pick); document.querySelector('#outfitColor').value=pick;
   const hair=['#292633','#473126','#171923','#8a6a45'];
   const hc=hair[Math.floor(Math.random()*hair.length)];
   mats.hair.color.set(hc); document.querySelector('#hairColor').value=hc;
 });
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}
 animate();
-
-const updateButton = document.querySelector('#checkUpdate');
-const updateStatus = document.querySelector('#updateStatus');
-const OWNER = 'muntatermar37-source', REPO = '3d-studio';
-updateButton.addEventListener('click', async () => {
-  updateButton.disabled = true; updateStatus.textContent = 'جاري الاتصال بـ GitHub وفحص آخر إصدار...';
-  try {
-    const response = await fetch(`https://api.github.com/repos/${OWNER}/${REPO}/releases/latest`, {headers:{Accept:'application/vnd.github+json'}});
-    if (response.status === 404) throw new Error('لا يوجد Release منشور بعد يحتوي APK.');
-    if (!response.ok) throw new Error(`تعذر الفحص (HTTP ${response.status}).`);
-    const release = await response.json();
-    const apk = (release.assets || []).find(a => a.name.toLowerCase().endsWith('.apk'));
-    if (!apk) throw new Error('آخر إصدار لا يحتوي ملف APK.');
-    updateStatus.textContent = `تم العثور على ${release.tag_name}، جاري فتح التنزيل...`;
-    window.location.href = apk.browser_download_url;
-  } catch (err) { updateStatus.textContent = err.message || 'تعذر الاتصال بـ GitHub.'; }
-  finally { updateButton.disabled = false; }
-});
